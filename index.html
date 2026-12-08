@@ -17,7 +17,7 @@ function applyTheme() {
   let t = "system"; try { t = localStorage.getItem("study-theme") || "system"; } catch (e) { }
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? "#0f1114" : "#1f3a5f";
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? "#000000" : "#1f3a5f";
 }
 applyTheme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
@@ -36,9 +36,9 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
 }
-/* Dark: deep greys, with the colours kept strong (solid fills for what you choose, bright text for marks). */
+/* Dark: pure black (cards are outlined, not lighter), with the colours kept strong (solid fills for what you choose, bright text for marks). */
 :root[data-theme=dark] {
-  --bg: #0f1114; --panel: #181b20; --ink: #eef0f3; --muted: #a3aab5; --line: #2f353e; --soft: #232830;
+  --bg: #000; --panel: #000; --ink: #f2f2f2; --muted: #a6a6a6; --line: #2e2e2e; --soft: #141414;
   --accent: #2f6fed; --accent-ink: #fff; --link: #7eaaff; --focus: #7eaaff77;
   --good: #3ddc84; --good-bg: #0d3a22; --bad: #ff6b6b; --bad-bg: #4a1518;
   --part: #ffc233; --part-bg: #43320a; --warn-bg: #3d3110; --dot-mid: #ffc233;
@@ -46,7 +46,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme
   --r-wrong-bg: #dc2626; --r-wrong-fg: #fff;
   color-scheme: dark;
 }
-:root[data-theme=dark] .pic img { filter: invert(.9) hue-rotate(180deg); }
+:root[data-theme=dark] .pic img { filter: invert(1) hue-rotate(180deg); border-color: var(--line); }
 :root[data-theme=dark] .opt.right, :root[data-theme=dark] .opt.wrong { border-width: 2px; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
