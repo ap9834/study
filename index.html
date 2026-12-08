@@ -426,7 +426,7 @@ function tex(src, display) {
   try { return katex.renderToString(src, { displayMode: display, throwOnError: false, strict: "ignore", output: "html" }); }
   catch (e) { return esc(src); }
 }
-const CODE_LINE = /^(\t| {4,})\S|;\s*$|\{\s*$|^\s*\}\s*;?\s*$|^\s*(#include|#define|int |void |char |long |unsigned |struct |return\b|for\s*\(|while\s*\(|if\s*\(|else\b|\/\/)|^\s*\d*\s*(movq?|pushq?|popq?|call|ret|subq|addq|leaq|cmpq|jmp|jne|je|xorq?)\b|^\s*\d*\s*[A-Za-z_]\w*:\s*(#.*)?$|^\s*\d+\s+#/;
+const CODE_LINE = /^(\t| {4,})\S|;\s*$|\{\s*$|^\s*\}\s*;?\s*$|^\s*(#include|#define|int |void |char |long |unsigned |struct |return\b|for\s*\(|while\s*\(|if\s*\(|else\b|\/\/)|^\s*\d*\s*(movq?|pushq?|popq?|call|ret|subq|addq|leaq|cmpq|jmp|jne|je|xorq?)\b|^\s*\d+\s+[A-Za-z_]\w*:\s*(#.*)?$|^\s*\d+\s+#/;
 function looksMath(c) {
   if (/^\d[\d,]*(\.\d+)?(\s|$)/.test(c) && !/[\\^_{}=]/.test(c)) return false;
   return /[A-Za-z\\^_{}=<>]/.test(c) || /^\d+$/.test(c);
@@ -469,12 +469,19 @@ function rich(text) {
   return out.join("\n");
 }
 /* PDF text keeps the page's line breaks: join lines that just wrapped, so it reflows on a phone. */
+/* a heading: most longer words capitalised, no full stop at the end ("Determining Financial Statement Effects") */
+function isTitle(l) {
+  const t = l.trim();
+  if (!t || /[.:;?!,]$/.test(t) || /^[$\d(]/.test(t)) return false;
+  const big = (t.match(/[A-Za-z][A-Za-z'’-]*/g) || []).filter(w => w.length >= 4 && !/^(with|from|into|that|this|than|then|when|using|about|under|over)$/i.test(w));
+  return big.length >= 2 && big.filter(w => /^[A-Z]/.test(w)).length >= 0.75 * big.length;
+}
 function unwrap(text) {
   const L = String(text || "").split("\n"), out = [];
   for (const l of L) {
     const prev = out.length ? out[out.length - 1] : null;
-    const listy = /^\s*([•\-–*]|\(?[a-z0-9ivx]{1,3}[.)]|[A-Z][.)])\s/.test(l);
-    if (prev != null && prev.length >= 45 && l.trim() && !listy && !/[:;]$/.test(prev) && !CODE_LINE.test(prev) && !CODE_LINE.test(l))
+    const listy = /^\s*([•\-–*]|\(?[a-z0-9ivx]{1,3}[.)]|[A-Z][.)])\s/.test(l) || /^\s*(Required|Req\.?\s*\d)/i.test(l);
+    if (prev != null && prev.length >= 45 && l.trim() && !listy && !/[:;]$/.test(prev) && !CODE_LINE.test(prev) && !CODE_LINE.test(l) && !isTitle(prev))
       out[out.length - 1] = /[a-z]-$/.test(prev) ? prev + l.trim() : prev + " " + l.trim();
     else out.push(l);
   }
@@ -727,8 +734,10 @@ function splitQ(q) {
   }
   return { stem: lines.slice(0, n).join("\n"), own: own.join("\n") };
 }
+/* parts: "a", "b", ... or "r1", "r2", ... for the numbered requirements of a "Required:" list */
+const partName = p => /^r\d+$/.test(p || "") ? `Req. ${p.slice(1)}` : `(${p})`;
 function title(q) {
-  return `Problem ${esc(q.problem ?? "?")}` + (q.part ? ` <b>(${esc(q.part)})</b>` : "");
+  return `Problem ${esc(q.problem ?? "?")}` + (q.part ? ` <b>${esc(partName(q.part))}</b>` : "");
 }
 function formatOf(q) {
   const f = q.answer_format || "text";
@@ -866,7 +875,7 @@ function keyHTML(q, key, pickable, picked) {
   const a = key.a;
   const label = { official: "Official answer", mine: "Your answer key", ai: "Answer from an AI (not official)" }[key.src];
   const src = a.source && a.source.file ? `${a.source.file.split("/").pop()}${a.source.page ? `, p.${a.source.page}` : ""}` : "";
-  let h = `<div class="keyhead"><h3>${label}</h3>${a.confidence ? `<span class="tag">confidence: ${esc(a.confidence)}</span>` : ""}<span class="muted small">${esc(src)}</span></div>`;
+  let h = `<div class="keyhead"><h3>${label}</h3>${a.transcribed ? `<span class="tag">typed up by an AI from the file</span>` : ""}${a.confidence ? `<span class="tag">confidence: ${esc(a.confidence)}</span>` : ""}<span class="muted small">${esc(src)}</span></div>`;
   const flags = (q.flags || []).filter(Boolean);
   if (key.src === "ai" || a.unsure || flags.length) {
     const notes = [];
@@ -942,14 +951,14 @@ function cardHTML() {
     <article class="panel">
     <div class="meta"><b>${esc(q.course)}</b><span>${esc(q.set)}</span><span>${title(q)}</span>${q.points ? `<span>${esc(q.points)} pts</span>` : ""}${q.section ? `<span>${esc(q.section)}</span>` : ""}${status}
       ${prev.length ? `<span>tried ${prev.length}× · last ${prev[0].result}</span>` : ""}</div>`;
-  if (sib.length > 1) h += `<div class="parts">${sib.map(p => `<span class="${p.id === q.id ? "cur" : srOf(p.id) ? "done" : ""}" title="${esc(p.id)}">${esc(p.part || "·")}${p.id !== q.id && srOf(p.id) ? " ✓" : ""}</span>`).join("")}</div>`;
+  if (sib.length > 1) h += `<div class="parts">${sib.map(p => `<span class="${p.id === q.id ? "cur" : srOf(p.id) ? "done" : ""}" title="${esc(p.id)}">${esc(p.part || "·")}${p.id !== q.id && srOf(p.id) ? " ✓" : ""}</span>`).join("")}</div>`.replace(/>(r(\d+))( ✓)?</g, ">Req. $2$3<");
   if (card.printed) {
     h += picHTML(q, true);
     h += `<details class="stem"><summary>Text version</summary><div class="rich">${richQ(q.question)}</div></details>`;
-    if (stem) h += `<div class="own q">${q.part ? `<span class="label">(${esc(q.part)})</span>` : ""}<span class="rich">${richQ(own)}</span></div>`;
+    if (stem) h += `<div class="own q">${q.part ? `<span class="label">${esc(partName(q.part))}</span>` : ""}<span class="rich">${richQ(own)}</span></div>`;
   } else {
     if (stem) h += `<details class="stem"${sess.lastProblem === problemKey(q) ? "" : " open"}><summary>${title(q).replace(/ <b>.*<\/b>/, "")}: the text shared by its parts</summary><div class="rich">${richQ(stem)}</div></details>`;
-    h += `<div class="q own">${q.part && stem ? `<span class="label">(${esc(q.part)})</span>` : ""}<span class="rich">${richQ(own)}</span></div>`;
+    h += `<div class="q own">${q.part && stem ? `<span class="label">${esc(partName(q.part))}</span>` : ""}<span class="rich">${richQ(own)}</span></div>`;
     if (picIds.has(q.id)) h += `<button class="link small" data-act="showPic">Show it as printed</button>` + picHTML(q, false);
   }
   h += `<div class="ansbox" id="ansbox">${widget(q, fmt, ans, key, revealed, card.sug)}</div>`;
