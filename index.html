@@ -912,7 +912,7 @@ function startSession(opts = {}) {
 function newCard(q) {
   const key = keyOf(q), fmt = formatOf(q);
   card = { q, key, fmt, ans: blankAnswer(q, fmt, key), shown: Date.now(), spent: 0, revealed: false, result: null, sug: null,
-    step: null, mistake: null, note: "", aKey: null, conf: null, printed: settings().printed && !!q.math && picIds.has(q.id) };
+    step: null, mistake: null, note: "", aKey: null, conf: null, printed: settings().printed && !!(q.math || q.prefer_picture) && picIds.has(q.id) };
 }
 function renderPractice() {
   const v = $("#view");
@@ -1328,7 +1328,7 @@ function renderSettings() {
     <div class="setting"><div>New questions a day<div class="d">0 means no limit.</div></div><input type="number" min="0" max="999" id="sNew" value="${st.newPerDay}"></div>
     <div class="setting"><div>Longest gap between reviews<div class="d">Days. Keep it short before exams.</div></div><input type="number" min="1" max="365" id="sIvl" value="${st.maxIvl}"></div>
     <div class="setting"><div>A wrong answer comes back after<div class="d">Minutes.</div></div><input type="number" min="1" max="1440" id="sAgain" value="${st.wrongAgain}"></div>
-    <div class="setting"><div>Show questions with formulas as printed<div class="d">A picture of the page instead of the extracted text. Other questions have a “Show it as printed” link.</div></div><input type="checkbox" id="sPrint"${st.printed ? " checked" : ""}></div>
+    <div class="setting"><div>Show questions with formulas as printed<div class="d">A picture of the page instead of the extracted text (also for scans and pages whose text came out jumbled). Other questions have a “Show it as printed” link.</div></div><input type="checkbox" id="sPrint"${st.printed ? " checked" : ""}></div>
     <div class="setting"><div>Leave out questions with no answer key</div><input type="checkbox" id="sNoKey"${st.skipNoKey ? " checked" : ""}></div>
   </div>
   <div class="panel"><h3 style="margin-top:0">Your data</h3>
